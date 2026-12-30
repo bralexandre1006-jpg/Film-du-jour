@@ -78,25 +78,27 @@ async function couleur(f) {
 }
 
 /* ---------- roue ---------- */
-const MAX = 16; /* au-delà, la roue montre un échantillon, mais le tirage porte sur toute la liste */
-let deck = [], W = [], G = [], step = 30, R = 0, busy = false, cur, view = 'roue', geo;
+/* LIM films au plus dans la roue, les derniers ajoutés. PARTS parts dessinées : au-delà, chaque part change de film en passant derrière */
+const LIM = 300, PARTS = 16;
+let deck = [], pris = [], but = null, W = [], G = [], step = 30, R = 0, busy = false, cur, view = 'roue', geo;
 /* U : éventail (0 fermé, 1 ouvert) ; K : 1 quand un film a gagné. La part face au pointeur grossit, comme le Dock */
 let U = calm.matches ? 1 : 0, K = 0, HI = -1;
 
-function part(f) {
+function part(f, t = 'w780') {
   const { d, y, bord } = geo;
   if (!f) return `<path d="${d}" fill="rgba(255,255,255,.055)"/><path class="o" d="${d}"/>`;
-  return `<g clip-path="url(#cw)"><svg x="-560" y="${-y}" width="440" height="${2 * y}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${typo(f, !!f.b)}</svg>${f.b ? `<image href="${url(f.b, 'w780')}" x="-560" y="${-y}" width="440" height="${2 * y}" preserveAspectRatio="xMidYMid slice"/>` : ''}<path fill="url(#sh)" d="${d}"/><path class="c" fill="none" stroke-width="13" d="${bord}"/></g><path class="o" d="${d}"/>`;
+  return `<g clip-path="url(#cw)"><svg x="-560" y="${-y}" width="440" height="${2 * y}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${typo(f, !!f.b)}</svg>${f.b ? `<image href="${url(f.b, t)}" x="-560" y="${-y}" width="440" height="${2 * y}" preserveAspectRatio="xMidYMid slice"/>` : ''}<path fill="url(#sh)" d="${d}"/><path class="c" fill="none" stroke-width="13" d="${bord}"/></g><path class="o" d="${d}"/>`;
 }
 const teinte = i => { const f = W[i], g = G[i]; if (f) couleur(f).then(c => { if (c && W[i] === f) { g.style.setProperty('--c', c); if (f === cur) document.body.style.setProperty('--film', c); } }); };
-function build() {
-  deck = deck.filter(id => S.list.includes(id));
-  if (S.list.length <= MAX) deck = [...S.list];
-  else { const reste = S.list.filter(id => !deck.includes(id)); while (deck.length < MAX) deck.push(reste.splice(Math.random() * reste.length | 0, 1)[0]); deck.length = MAX; }
-  const f = deck.map(film).filter(Boolean);
-  W = []; for (let i = Math.ceil(8 / (f.length || 8)); i--;) W.push(...f);
+const face = () => Math.round(-R / step) || 0, rang = i => i + W.length * Math.round((face() - i) / W.length);
+function build(vise = cur?.id) {
+  const k0 = deck.length ? mod(face(), deck.length) : 0;
+  deck = S.list.slice(-LIM).reverse().map(film).filter(Boolean);
+  const f = deck, M = f.length, v = f.findIndex(x => x.id === vise), k = v < 0 ? Math.min(k0, Math.max(0, M - 1)) : v;
+  W = M > PARTS ? Array(PARTS).fill(null) : Array.from({ length: M * Math.ceil(8 / (M || 8)) }, (_, i) => f[i % M]);
   if (!f.length) W = Array(12).fill(null);
-  const N = W.length; step = 360 / N;
+  const N = W.length; step = 360 / N; R = -k * step;
+  pris = W.map((_, i) => rang(i)); if (M > PARTS) W = pris.map(q => f[mod(q, M)]);
   const h = step / 2 * Math.PI / 180, ro = 533, ri = 196, pt = (q, a) => `${(-q * Math.cos(a)).toFixed(1)} ${(-q * Math.sin(a)).toFixed(1)}`, g = q => Math.max(.01, h - Math.asin(5 / q));
   const c = Math.min(24, ro * g(ro) * .4), e = Math.min(16, ri * g(ri) * .6), A = g(ro), B = g(ri);
   const d = `M${pt(ro, A - c / ro)}A${ro} ${ro} 0 0 0 ${pt(ro, c / ro - A)}Q${pt(ro, -A)} ${pt(ro - c, -g(ro - c))}L${pt(ri + e, -g(ri + e))}Q${pt(ri, -B)} ${pt(ri, e / ri - B)}A${ri} ${ri} 0 0 1 ${pt(ri, B - e / ri)}Q${pt(ri, B)} ${pt(ri + e, g(ri + e))}L${pt(ro - c, g(ro - c))}Q${pt(ro, A)} ${pt(ro, A - c / ro)}z`;
@@ -105,9 +107,19 @@ function build() {
   $('rim').innerHTML = `<defs><clipPath id="cw"><path d="${d}"/></clipPath><radialGradient id="sh" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="533"><stop offset=".36" stop-opacity=".72"/><stop offset=".66" stop-opacity="0"/><stop offset=".9" stop-opacity="0"/><stop offset="1" stop-opacity=".35"/></radialGradient></defs>${f.length ? `<path class="fr" d="${d}"/>` : ''}`;
   $('wheel').innerHTML = W.map((f, i) => `<svg class="w" data-i="${i}" viewBox="-540 ${-Y} 350 ${2 * Y}" style="left:0;top:${pc(540 - Y)};width:${pc(350)};height:${pc(2 * Y)};transform-origin:${540 / 350 * 100}% 50%">${part(f)}</svg>`).join('');
   G = [...$('wheel').children]; G.forEach((g, i) => teinte(i));
-  R = Math.round(R / step) * step; cur = undefined; turn(); show(); lead();
+  cur = undefined; turn(); show(); lead();
+}
+/* pendant le tirage, seules les parts d'arrivée chargent la grande image */
+function releve() {
+  W.forEach((_, i) => {
+    const k = rang(i); if (k === pris[i]) return;
+    const f = deck[mod(k, deck.length)], g = G[i], fin = but === null || Math.abs(k - but) <= PARTS / 2; pris[i] = k; W[i] = f;
+    g.innerHTML = part(f, fin ? 'w780' : 'w300');
+    if (f.c) g.style.setProperty('--c', f.c); else { g.style.removeProperty('--c'); if (fin) teinte(i); }
+  });
 }
 function turn() {
+  if (deck.length > PARTS) releve();
   G.forEach((g, i) => {
     const a = mod(R + i * step + 180, 360) - 180, n = W[i] ? Math.exp(-((a / step / .72) ** 2)) : 0, far = Math.exp(-((a / 80) ** 2)), hit = i === HI;
     g.style.transform = `rotate(${a * U}deg) scale(${(.79 + .21 * n) * (hit ? 1 + .07 * K : 1 - .16 * K)})`; g.style.opacity = (.3 + .7 * far) * (hit ? 1 : 1 - .93 * K); g.style.zIndex = U < 1 ? 99 - Math.round(Math.abs(a / step)) : '';
@@ -125,7 +137,7 @@ function amb(f) {
     [...b.children].slice(0, -1).forEach(o => { o.classList.remove('on'); setTimeout(() => o.remove(), 1300); });
   }, 260);
 }
-const idx = () => mod(Math.round(-R / step), W.length), infos = f => [f.y || '', dur(f.m), f.d].filter(Boolean).join(', ');
+const idx = () => mod(face(), W.length), infos = f => [f.y || '', dur(f.m), f.d].filter(Boolean).join(', ');
 function show() {
   const f = W[idx()] || null;
   if (f === cur) return;
@@ -135,11 +147,11 @@ function show() {
   document.body.style.setProperty('--film', f?.c || '#FF5A5F');
 }
 function lead() {
-  const n = S.list.length;
+  const n = deck.length;
   document.querySelectorAll('#hub > .i, #go .sw > .i').forEach(i => { i.outerHTML = n ? PLAY : P; });
   $('gt').textContent = busy ? 'Ça tourne' : n ? 'Lancer la roue' : 'Ajouter un film';
   $('lead').textContent = n ? 'Quel film ce soir ?' : 'Bienvenue';
-  $('hint').textContent = !n ? 'ou Ctrl K' : n > MAX ? `parmi ${n} films` : 'ou Espace';
+  $('hint').textContent = !n ? 'ou Ctrl K' : n > PARTS ? `parmi ${n} films` : 'ou Espace';
 }
 
 let ac;
@@ -156,23 +168,21 @@ function travel(to, ms, ease, done) {
     if (t < 1 || Math.abs(kick) > .3) requestAnimationFrame(f); else { kick = 0; needle(); show(); done && done(); }
   }; requestAnimationFrame(f);
 }
-/* le gagnant est tiré dans toute la liste ; s'il n'est pas affiché, il prend une part cachée derrière la roue */
-function tirage() {
-  const p = S.list.length > 1 ? S.list.filter(id => id !== S.last) : S.list, f = film(p[Math.random() * p.length | 0]);
-  let s = W.flatMap((x, i) => x === f ? [i] : []);
-  if (!s.length) {
-    s = W.flatMap((x, i) => Math.abs(mod(R + i * step + 180, 360) - 180) > 130 ? [i] : []);
-    const i = s[Math.random() * s.length | 0]; s = [i]; deck[i] = f.id; W[i] = f; G[i].innerHTML = part(f); G[i].style.removeProperty('--c'); teinte(i);
-  }
+/* tirage à chances égales ; renvoie le rang d'arrivée. Grande liste : le gagnant échange sa place avec le film prévu à l'arrivée */
+function tirage(dir = 1) {
+  const M = deck.length, p = M > 1 ? deck.filter(f => f.id !== S.last) : deck, f = p[Math.random() * p.length | 0], a = deck.indexOf(f), vise = face() - dir * 6 * W.length;
   S.last = f.id; save();
-  return s[Math.random() * s.length | 0];
+  if (M <= PARTS) return a + M * Math.round((vise - a) / M);
+  const b = mod(vise, M); [deck[a], deck[b]] = [deck[b], deck[a]];
+  return vise;
 }
 function spin(dir = 1) {
-  if (busy || !S.list.length || view !== 'roue') return;
+  if (busy || !deck.length || view !== 'roue') return;
   busy = true; document.body.classList.add('run'); $('wheel').classList.remove('won'); lead(); $('tip').style.opacity = 0;
-  const i = tirage(), jit = (Math.random() - .5) * .7 * step, base = -i * step + jit, to = base + Math.round((R - base) / 360) * 360 + dir * 360 * 6, f = W[i];
+  const k = tirage(dir), i = mod(k, W.length), jit = (Math.random() - .5) * .7 * step, to = -k * step + jit, f = deck[mod(k, deck.length)]; but = k;
   if (f.b) new Image().src = url(f.b, 'w1280');
   const end = () => {
+    but = null;
     document.body.classList.remove('run'); $('wheel').classList.add('won');
     HI = i; if (calm.matches) { K = 1; turn(); } else tween(700, t => { K = t; turn(); });
     [523, 659, 784, 1047].forEach((n, j) => beep(n, .07, .5, j * .09));
@@ -218,7 +228,7 @@ function hide() {
   w.onpointerup = w.onpointercancel = e => {
     if (!d) return; const q = d; d = null; w.classList.remove('drag');
     if (S.list.length && q.sum > 4 && Math.abs(q.v) > 90 && e.timeStamp - q.t < 90) return spin(Math.sign(q.v));
-    const b = -(q.sum < 4 && q.g >= 0 ? q.g : idx()) * step; busy = true; travel(b + Math.round((R - b) / 360) * 360, calm.matches ? 1 : 600, t => 1 - Math.pow(1 - t, 3), () => { busy = false; });
+    const b = -(q.sum < 4 && q.g >= 0 ? rang(q.g) : face()) * step; busy = true; travel(b, calm.matches ? 1 : 600, t => 1 - Math.pow(1 - t, 3), () => { busy = false; });
   };
 }
 
@@ -251,9 +261,9 @@ $('grid').onclick = e => {
 };
 async function ajoute(ids) {
   const n = ids.filter(id => !S.list.includes(id)); if (!n.length) return 0;
-  S.list.push(...n); if (S.list.length > MAX) deck = [...n.slice(-MAX), ...deck].slice(0, MAX);
+  S.list.push(...n);
   save(); if (busy) await new Promise(r => { const t = setInterval(() => { if (!busy) { clearInterval(t); r(); } }, 200); });
-  build(); if (view === 'liste') grid();
+  build(n.at(-1)); if (view === 'liste') grid();
   return n.length;
 }
 
@@ -396,5 +406,5 @@ addEventListener('keydown', e => {
   else if (e.code === 'Space' && !on('won') && !on('pal') && !on('cle') && !e.target.closest?.('input,button,a')) { e.preventDefault(); spin(); }
 });
 
-son(); build(); soir(); setTimeout(fan, calm.matches ? 0 : 350); document.body.classList.add('pret');
+son(); build(S.list.length > PARTS ? S.list.slice(-LIM)[Math.random() * Math.min(LIM, S.list.length) | 0] : S.list.at(-1)); soir(); setTimeout(fan, calm.matches ? 0 : 350); document.body.classList.add('pret');
 if (S.lb && Date.now() - S.lb.at > 36e5) synchro().then(() => { if (view === 'profil') profil(); }).catch(() => {});

@@ -50,7 +50,16 @@ const launch = async () => {
   [app, p] = await launch(); p.on('pageerror', e => errors.push(e.message)); const s = await p.evaluate(() => JSON.parse(localStorage.getItem('fdj.v1')));
   assert.equal(s.list.length, 28); assert.equal(s.vus.length, 1); assert.equal(s.lb.user, 'alexx');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1000, 640)); await p.waitForTimeout(2600); await shot(p, '12-petite-fenetre');
-  /* tirage équitable : un film hors échantillon doit pouvoir sortir et occuper une part */
-  const tir = await p.evaluate(() => { const vus = new Set(); for (let i = 0; i < 1500; i++) { const k = tirage(); vus.add(W[k].id); if (W[k].id !== S.last) return -1; } return vus.size; }); assert.equal(tir, 28);
+  /* grande liste : 300 films au plus, les plus récents, tous tirables ; un vrai tirage affiche bien le gagnant */
+  const tir = await p.evaluate(() => {
+    const m = [...S.list]; for (let i = 1; i <= 320; i++) { const f = film(m[i % m.length]); S.films[70000 + i] = { ...f, id: 70000 + i, t: `Film ${i}` }; } S.list = Array.from({ length: 320 }, (_, i) => 70001 + i); build();
+    const vus = new Set(); let faux = 0; for (let i = 0; i < 6000; i++) { const k = tirage(); const f = deck[mod(k, deck.length)]; vus.add(f.id); if (f.id !== S.last) faux++; }
+    return { n: deck.length, uniques: new Set(deck).size, vus: vus.size, min: Math.min(...vus), faux, parts: G.length };
+  }); assert.deepEqual(tir, { n: 300, uniques: 300, vus: 300, min: 70021, faux: 0, parts: 16 });
+  await p.evaluate(() => { window.ms = []; const t = turn; turn = () => { const a = performance.now(); t(); ms.push(performance.now() - a); }; });
+  await p.mouse.move(300, 560); await p.keyboard.press('Space'); await p.waitForSelector('#won.on', { timeout: 20000 });
+  const g = await p.evaluate(() => ({ carte: document.querySelector('#card h1').textContent, titre: document.querySelector('#t').textContent, part: W[HI].t, tire: film(S.last).t, ms: ms.sort((a, b) => a - b) }));
+  assert.ok(g.carte === g.titre && g.carte === g.part && g.carte === g.tire, JSON.stringify({ ...g, ms: 0 })); console.log(`Tirage parmi 300 : ${g.ms[g.ms.length >> 1].toFixed(2)} ms par image, ${g.ms.at(-1).toFixed(1)} ms au pire`);
+  await p.click('#back'); await p.waitForTimeout(2600); await shot(p, '13-300-films');
   await app.close(); assert.deepEqual(errors, []); console.log('Essai réussi'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
