@@ -19,9 +19,12 @@ jobs:
 
       - name: Installateur
         shell: bash
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
         run: |
           npm ci
           npm test
+          node -e "const k = (process.env.TMDB_KEY || '').trim(); if (!k) throw new Error('Secret TMDB_KEY absent'); fs.writeFileSync('cle.json', JSON.stringify(k))"
           npm run dist
           echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
@@ -30,6 +33,7 @@ jobs:
         run: |
           Start-Process -Wait -FilePath (Get-Item dist/Film-du-jour-Setup-*.exe).FullName -ArgumentList '/S'
           $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Film du jour.exe' | Select-Object -First 1
+          $env:CLE_FOURNIE = '1'
           if (-not $exe) { throw 'Film du jour.exe introuvable après installation' }
           node test/essai.js $exe.FullName
           if ($LASTEXITCODE) { exit 1 }

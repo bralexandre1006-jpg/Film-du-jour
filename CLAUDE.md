@@ -8,7 +8,7 @@ Logiciel Windows : une roue tire le film à regarder dans la watchlist. Répondr
 - Version : `version` dans `package.json` (semver), à augmenter à chaque livraison
 - Signature : aucune, SmartScreen avertit à l'installation
 - Données : `localStorage` clé `fdj.v1` (watchlist, fiches, film du soir, vus, profil) dans `%APPDATA%/film-du-jour` ; position de la fenêtre dans `fenetre.json`
-- Clé TMDB : saisie dans l'app, chiffrée par `safeStorage` dans `tmdb.cle`. Jamais dans le dépôt ni dans l'interface
+- Clé TMDB : secret GitHub `TMDB_KEY`, écrit dans `cle.json` (ignoré par Git) à la compilation, donc extractible du .exe. Une clé personnelle saisie dans l'app passe avant, chiffrée par `safeStorage` dans `tmdb.cle`. Jamais dans le dépôt ni dans l'interface
 - Letterboxd : pas d'API publique. Pseudo → flux RSS (derniers films) ; favoris, totaux et watchlist → export ZIP. Noter un film se fait sur leur site
 - Tests : `npm test` (lecture Letterboxd), `node test/essai.js [exe]` (parcours complet avec réponses d'essai, captures dans `dist/essai`)
 - Sons : uniquement ceux de la roue. Contrôles de fenêtre façon Windows, pas de pastilles macOS

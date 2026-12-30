@@ -1,6 +1,6 @@
 {
   "name": "film-du-jour",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Film du jour",
   "author": "Alexx",
@@ -18,7 +18,7 @@
   "build": {
     "appId": "com.alexx.filmdujour",
     "productName": "Film du jour",
-    "files": ["main.js", "preload.js", "letterboxd.js", "ui/**/*"],
+    "files": ["main.js", "preload.js", "letterboxd.js", "cle.json", "ui/**/*"],
     "npmRebuild": false,
     "electronLanguages": ["fr", "en-US"],
     "win": { "target": "nsis", "icon": "build/icon.ico" },

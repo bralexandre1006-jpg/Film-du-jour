@@ -52,10 +52,11 @@ ipcMain.on('win', (e, a) => {
   if (a === 'close') win.close();
 });
 
-/* la clé TMDB est chiffrée par Windows et ne quitte jamais ce processus */
+/* clé fournie par la compilation (cle.json), remplacée par la clé personnelle s'il y en a une ; celle-ci est chiffrée par Windows. Aucune des deux ne quitte ce processus */
 const keyFile = () => path.join(app.getPath('userData'), 'tmdb.cle');
-let key = null;
-const readKey = () => { if (key === null) try { key = safeStorage.decryptString(fs.readFileSync(keyFile())); } catch { key = ''; } return key; };
+let key = null, fournie = '';
+try { fournie = require('./cle.json'); } catch {}
+const readKey = () => { if (key === null) try { key = safeStorage.decryptString(fs.readFileSync(keyFile())); } catch { key = ''; } return key || fournie; };
 
 const get = async (url, opt = {}) => {
   let r;

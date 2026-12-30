@@ -13,7 +13,8 @@ for (let i = 1; i <= 20; i++) B.push({ ...B[i % 8], id: 5000 + i, title: `Essai 
 const launch = async () => {
   const app = await _electron.launch({ ...(exe ? { executablePath: exe } : { args: [root] }), args: [...(exe ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, FILM_DATA: path.join(dir, 'data') } });
   const p = await app.firstWindow(); p.setDefaultTimeout(15000); await p.waitForSelector('body.pret', { state: 'attached' });
-  if (!launch.vu) { launch.vu = 1; const r = await p.evaluate(() => pc.cle('0123456789abcdef0123456789abcdef')); assert.equal(r.e, 'CLE'); const s = await p.evaluate(() => pc.tmdb('../secret')); assert.equal(s.e, 'INDISPONIBLE'); }
+  if (!launch.vu) { launch.vu = 1; const r = await p.evaluate(() => pc.cle('0123456789abcdef0123456789abcdef')); assert.equal(r.e, 'CLE'); const s = await p.evaluate(() => pc.tmdb('../secret')); assert.equal(s.e, 'INDISPONIBLE');
+    if (process.env.CLE_FOURNIE) { const v = await p.evaluate(() => pc.tmdb('movie/157336')); assert.equal(v.v?.title, 'Interstellar', 'clé fournie refusée : ' + v.e); console.log('Clé fournie acceptée par TMDB'); } }
   await app.evaluate(({ ipcMain, BrowserWindow }, B) => {
     let cle = false; const rep = (n, f) => { ipcMain.removeHandler(n); ipcMain.handle(n, async (e, ...a) => { try { return { v: f(...a) }; } catch (x) { return { e: x.message }; } }); };
     rep('cle', k => { if (k === undefined) return cle || !!global.cleOk; if (k !== 'bonne-cle-de-test-000000') throw new Error('CLE'); return cle = global.cleOk = true; });
