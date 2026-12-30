@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Film du jour</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="amb" aria-hidden="true"></div><div id="glow"></div>
+<header id="bar">
+  <div class="brand">Film du jour</div>
+  <nav id="nav" class="gl" aria-label="Navigation"><i></i><button data-v="roue" class="on">Roue</button><button data-v="liste">Watchlist</button><button data-v="profil">Profil</button></nav>
+  <div class="right">
+    <button id="find" class="ex gl" aria-label="Ajouter un film"><span><span><kbd></kbd>Ajouter un film<kbd>Ctrl K</kbd></span></span><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="win"><button data-w="min" aria-label="Réduire"><svg class="i" viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button><button data-w="max" aria-label="Agrandir"><svg class="i" viewBox="0 0 12 12"><path d="M1.500 1.500h9v9h-9z"/></svg></button><button data-w="close" class="x" aria-label="Fermer"><svg class="i" viewBox="0 0 12 12"><path d="m1.500 1.500 9 9M10.500 1.500l-9 9"/></svg></button></div>
+  </div>
+</header>
+
+<main>
+<section class="v on" id="roue">
+  <div id="rig">
+    <div id="comet"></div>
+    <svg id="reel" viewBox="-146 -146 292 292" aria-hidden="true"><circle r="128" fill="none" stroke="#0C0D11" stroke-width="34"/><circle r="128" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="13" pathLength="108" stroke-dasharray="1.900 1.100"/><circle r="145" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.500"/></svg>
+    <div id="wheel" aria-hidden="true"></div>
+    <svg id="rim" viewBox="-540 -540 1080 1080" aria-hidden="true"></svg>
+    <button id="hub" class="gl" aria-label="Lancer la roue"></button>
+    <div id="ptr"><svg viewBox="0 0 120 80" aria-hidden="true"><defs><linearGradient id="gp" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#B9BCC8"/></linearGradient></defs><path d="M30 6C10 6 0 21 0 40s10 34 30 34c9 0 15-3 23-8l59-20q8-6 0-12L53 14C45 9 39 6 30 6z" fill="url(#gp)"/><circle cx="31" cy="40" r="15" fill="#0B0C10"/><circle cx="31" cy="40" r="9" style="fill:var(--film)"/></svg></div>
+  </div>
+  <div id="rad"></div>
+  <div id="say">
+    <div id="live"><p id="lead"></p><h1 id="t"></h1></div>
+    <div id="under"><p id="meta"></p><button class="go pri gl" id="go"></button><kbd id="hint">ou Espace</kbd></div>
+    <p id="note"><span class="by">Créé par <b>Alexx</b></span></p>
+  </div>
+  <div id="soir"></div>
+  <button id="snd" class="gl" aria-label="Son de la roue" aria-pressed="true"><u></u><u></u><u></u><u></u></button>
+</section>
+
+<section class="v page" id="liste"><header><div><h1>Watchlist</h1><p id="lc"></p></div></header><div id="grid"></div><p class="src">Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p></section>
+<section class="v page" id="profil"></section>
+</main>
+
+<section id="won" aria-live="polite"><div id="art"></div><div id="card"></div></section>
+<div id="tip"></div>
+<div id="pal" class="ov"><div class="box gl" role="dialog" aria-label="Ajouter un film"><input id="q" aria-label="Rechercher un film" autocomplete="off" spellcheck="false" placeholder="Rechercher un film sur TMDB"><div id="res"></div></div></div>
+<div id="cle" class="ov"><form class="box gl" role="dialog" aria-label="Clé TMDB"><h2>Branche TMDB</h2><p>TMDB fournit les films, les affiches et les images. Il te faut une clé gratuite, à coller une seule fois.</p><ol><li><span>Crée un compte sur <a href="https://www.themoviedb.org/signup" target="_blank">themoviedb.org</a></span></li><li><span>Demande une clé dans <a href="https://www.themoviedb.org/settings/api" target="_blank">Paramètres, API</a> (usage personnel)</span></li><li><span>Copie la « Clé d’API » et colle-la ici</span></li></ol><label class="champ"><input id="ck" type="password" aria-label="Clé d’API TMDB" placeholder="Ta clé TMDB" autocomplete="off"><button class="go pri gl">Valider</button></label><p class="err" id="ce" role="alert"></p></form></div>
+<div id="depot">Dépose ton export Letterboxd</div>
+<div id="toast" class="gl" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

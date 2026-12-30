@@ -1,0 +1,28 @@
+{
+  "name": "film-du-jour",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Film du jour",
+  "author": "Alexx",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/letterboxd.test.js",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.56.1"
+  },
+  "build": {
+    "appId": "com.alexx.filmdujour",
+    "productName": "Film du jour",
+    "files": ["main.js", "preload.js", "letterboxd.js", "ui/**/*"],
+    "npmRebuild": false,
+    "electronLanguages": ["fr", "en-US"],
+    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "artifactName": "Film-du-jour-Setup-${version}.exe" },
+    "directories": { "output": "dist" }
+  }
+}
